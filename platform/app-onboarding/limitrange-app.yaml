@@ -1,0 +1,21 @@
+---
+# Defaults for any container that sets no resources (e.g. init containers
+# added by the MySQL Operator), so the quota above can always be evaluated.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: app
+  namespace: app
+  labels:
+    app.kubernetes.io/name: app
+    app.kubernetes.io/component: quota
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 50m
+        memory: 64Mi
+      default:
+        memory: 256Mi
+      max:
+        memory: 2Gi

@@ -1,6 +1,7 @@
 ---
-# Pods may only pull from the private application registry and from the
-# PostgreSQL images of CloudNativePG (official database chart).
+# Pods may only pull from the private application registry, from the
+# PostgreSQL images of CloudNativePG and from the MySQL images of the MySQL
+# Operator (official database charts).
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -39,7 +40,7 @@ metadata:
   labels:
     app.kubernetes.io/name: allowed-registries
 data:
-  prefixes: ${APP_REGISTRY},ghcr.io/cloudnative-pg/
+  prefixes: ${APP_REGISTRY},ghcr.io/cloudnative-pg/,container-registry.oracle.com/mysql/
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding

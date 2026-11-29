@@ -74,7 +74,7 @@ sequenceDiagram
 |---|---|---|---|---|
 | `k8s-admins` | `cluster-admin` | admin | Admin | accès |
 | `k8s-viewers` | `view` | lecture | Viewer | refusé |
-| `app-devs` | `edit` sur le namespace de l'app (ajouté avec l'app, phase 9) | sync de l'app | Editor | refusé |
+| `app-devs` | `edit` sur le namespace `app` | sync de l'Application `kube-app` | Editor | refusé |
 
 Utilisateurs de démo : `alice` (admins), `bob` (viewers), `carol` (app-devs). Les mots de passe sont dans le vault.
 
@@ -84,8 +84,10 @@ Utilisateurs de démo : `alice` (admins), `bob` (viewers), `carol` (app-devs). L
 flowchart LR
   A[Ansible] -->|1. installe| ARGO[ArgoCD]
   A -->|2. crée| ROOT[Application root]
-  ROOT -->|rend platform/apps| APPS[16 Applications]
+  ROOT -->|rend platform/apps| APPS[18 Applications]
   APPS -->|plugin kustomize-envsubst| C[platform/&lt;composant&gt;]
+  APPS -->|app-onboarding| APP[Application kube-app]
+  APP -->|deploy/overlays/prod| KA[(dépôt kube-app)]
 ```
 
 - **Ansible** installe k3s, restaure la clé Sealed Secrets, applique `namespaces`, `sealed-secrets`, `prometheus-operator-crds` et `argocd`, puis crée l'Application `root`. Ensuite, Ansible ne touche plus au cluster.
@@ -98,12 +100,26 @@ Ordre de déploiement (sync waves) :
 |---|---|---|
 | -10 | namespaces | tout le reste s'y installe |
 | -9 | sealed-secrets, prometheus-operator-crds | déchiffrer les secrets, CRD ServiceMonitor |
-| -8 | cert-manager, cnpg-operator, storage | CRD et opérateurs |
+| -8 | cert-manager, cnpg-operator, mysql-operator, storage | CRD et opérateurs |
 | -7 | traefik, policies, rbac | entrée HTTP, contrôle d'admission, droits |
 | -6 | keycloak | IdP |
 | -5 | dex | dépend de Keycloak |
 | -4 | oauth2-proxy | dépend de dex |
 | -3 | argocd, headlamp, monitoring, logging | outils, en OIDC |
+| 0 | app-onboarding | AppProject `app`, Application `kube-app`, quota et limites du namespace `app` |
+
+## Application
+
+`platform/app-onboarding` enregistre l'application. Tout le reste vit dans le dépôt `kube-app` (chart, overlay, CI).
+
+| Élément | Où | Rôle |
+|---|---|---|
+| Namespace `app` | `platform/namespaces` | Pod Security `baseline` (init containers de l'opérateur MySQL), VAP actives (`kubefreeze.io/policy-enforce`) |
+| AppProject `app` | `platform/app-onboarding` | seul le dépôt `kube-app`, seul le namespace `app`, aucune ressource de niveau cluster, ni ResourceQuota ni LimitRange |
+| ResourceQuota, LimitRange | `platform/app-onboarding` | plafond du namespace et valeurs par défaut |
+| MySQL Operator | `platform/mysql-operator` | gère l'InnoDBCluster déclaré par le chart de l'app |
+| Santé InnoDBCluster | `platform/argocd/values.yaml` | `Healthy` une fois `ONLINE`, pour que les migrations attendent la base |
+| Secrets de l'app | vault, puis `scripts/seal-secrets.py` | scellés directement dans `kube-app/deploy/overlays/prod/` |
 
 ## Stockage
 

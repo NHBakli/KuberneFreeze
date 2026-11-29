@@ -1,0 +1,8 @@
+# Default rules, plus an allowlist for SealedSecrets: their encryptedData is
+# ciphertext for the cluster key (safe to commit), not a secret.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "SealedSecret ciphertext"
+paths = ['''(^|/)sealedsecret-[a-z0-9-]+\.yaml$''']

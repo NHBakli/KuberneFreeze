@@ -2,6 +2,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  - namespace-app.yaml
   - namespace-argocd.yaml
   - namespace-auth.yaml
   - namespace-cert-manager.yaml
@@ -10,4 +11,5 @@ resources:
   - namespace-ingress.yaml
   - namespace-logging.yaml
   - namespace-monitoring.yaml
+  - namespace-mysql-operator.yaml
   - namespace-sealed-secrets.yaml

@@ -31,7 +31,7 @@ Webhook Discord : `ansible-vault edit ansible/vars/secrets.vault.yml` (clé `dis
 ### Lab perso (Terraform)
 
 ```bash
-cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # email ACME, URL du dépôt
+cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # email ACME, URL des deux dépôts
 make infra-plan    # relire le plan
 make infra-apply   # environ 3 x t3.medium, EIP, EFS
 ```
@@ -58,7 +58,7 @@ Vérifier que le Security Group de `kube-1` ouvre bien 80 et 443.
 
 ## 3. Dépôt Git
 
-ArgoCD lit `REPO_URL` (dans `clusters/<cluster>.yaml`). Pousser ce dépôt avant le provisioning. Pour un dépôt privé, ajouter dans le vault :
+ArgoCD lit `REPO_URL` et `APP_REPO_URL` (dans `clusters/<cluster>.yaml`). Pousser les deux dépôts avant le provisioning. Pour un dépôt privé, ajouter dans le vault :
 
 ```yaml
 vault_gitops_repo_credentials:

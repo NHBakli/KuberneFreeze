@@ -43,6 +43,7 @@ Points d'attention :
 | cert-manager | CRD incluses (`crds.keep: true`) |
 | kube-prometheus-stack | monter `prometheus-operator-crds` d'abord, à la version correspondante |
 | CloudNativePG | lire la procédure de montée de version de PostgreSQL avant une version majeure |
+| MySQL Operator | monter l'opérateur (`platform/mysql-operator`) avant `serverVersion` dans le chart de l'app ; sauvegarde `mysqldump` récente avant |
 | Keycloak | sauvegarder la base avant ; la migration de schéma est automatique |
 
 ## Système des nœuds

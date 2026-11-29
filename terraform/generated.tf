@@ -27,5 +27,6 @@ resource "local_file" "cluster_config" {
     efs_server     = aws_efs_file_system.shared.dns_name
     repo_url       = var.gitops_repo_url
     app_registry   = var.app_registry
+    app_repo_url   = var.app_repo_url
   })
 }

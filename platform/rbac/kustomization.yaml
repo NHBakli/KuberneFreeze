@@ -11,3 +11,4 @@ labels:
 resources:
   - clusterrolebinding-oidc-k8s-admins.yaml
   - clusterrolebinding-oidc-k8s-viewers.yaml
+  - rolebinding-oidc-app-devs.yaml

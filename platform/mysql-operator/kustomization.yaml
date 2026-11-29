@@ -1,0 +1,28 @@
+---
+# MySQL Operator for Kubernetes (official Oracle chart): runs the
+# application's InnoDBCluster, declared by the kube-app chart.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: kube-platform
+    includeSelectors: false
+helmCharts:
+  - name: mysql-operator
+    repo: https://mysql.github.io/mysql-operator/
+    version: 2.3.2
+    releaseName: mysql-operator
+    namespace: mysql-operator
+    includeCRDs: true
+    valuesFile: values.yaml
+patches:
+  # The chart sets no seccomp profile, required by the "restricted" Pod
+  # Security level of the namespace.
+  - target:
+      kind: Deployment
+      name: mysql-operator
+    patch: |-
+      - op: add
+        path: /spec/template/spec/securityContext/seccompProfile
+        value:
+          type: RuntimeDefault

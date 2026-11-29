@@ -1,0 +1,20 @@
+---
+# Upper bound of the application namespace: 2 web replicas + surge, MySQL
+# server and router, the migration and backup jobs.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: app
+  namespace: app
+  labels:
+    app.kubernetes.io/name: app
+    app.kubernetes.io/component: quota
+spec:
+  hard:
+    requests.cpu: "2"
+    requests.memory: 3Gi
+    limits.memory: 5Gi
+    persistentvolumeclaims: "4"
+    requests.storage: 20Gi
+    services.nodeports: "0"
+    services.loadbalancers: "0"

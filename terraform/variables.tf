@@ -67,6 +67,17 @@ variable "app_registry" {
   default     = "ghcr.io/"
 }
 
+variable "app_repo_url" {
+  type        = string
+  description = "URL of the kube-app Git repository read by ArgoCD."
+  default     = "https://example.invalid/kube-app.git"
+
+  validation {
+    condition     = can(regex("^https://", var.app_repo_url))
+    error_message = "app_repo_url must be an https:// Git URL."
+  }
+}
+
 variable "nightly_stop" {
   type = object({
     enabled  = bool

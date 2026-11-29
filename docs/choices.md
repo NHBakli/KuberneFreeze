@@ -32,7 +32,9 @@ Pour chaque besoin : le choix retenu, la raison, et l'alternative écartée.
 
 **Stockage : csi-driver-nfs sur l'EFS.** EFS est un serveur NFSv4.1 standard. Le driver crée un sous-dossier par PVC, sans aucun droit IAM. *Écarté : aws-efs-csi-driver, dont le provisionnement dynamique demande des droits IAM sur EFS.*
 
-**Bases de données : CloudNativePG.** Opérateur PostgreSQL maintenu (CNCF), charts officiels. *Écarté : Bitnami, dont les images ne sont plus mises à jour gratuitement depuis 2025.*
+**Base de Keycloak : CloudNativePG.** Opérateur PostgreSQL maintenu (CNCF), charts officiels. *Écarté : Bitnami, dont les images ne sont plus mises à jour gratuitement depuis 2025.*
+
+**Base de l'application : MySQL Operator (Oracle).** L'app d'origine utilise MySQL. Charts officiels `mysql-operator` (plateforme) et `mysql-innodbcluster` (dépendance du chart de l'app), 1 instance + 1 router, données sur l'EFS. *Écarté : passer l'app en PostgreSQL pour réutiliser CNPG (écart avec l'app fournie) ; Bitnami.*
 
 **Admission : ValidatingAdmissionPolicy.** Imposé. Natif, en CEL, sans webhook à opérer.
 

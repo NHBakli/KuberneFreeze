@@ -8,6 +8,7 @@ Creates:
 
 Refuses to overwrite an existing vault. Then run scripts/seal-secrets.py.
 """
+import base64
 import os
 import secrets
 import subprocess
@@ -64,6 +65,15 @@ def main() -> int:
             "grafana_admin_password": password(),
             "discord_webhook_url": "https://discord.com/api/webhooks/CHANGE_ME",
             "users": {"alice": password(12), "bob": password(12), "carol": password(12)},
+        },
+        # Application (kube-app repository), sealed into its overlay.
+        "vault_app_secrets": {
+            "app_key": "base64:" + base64.b64encode(secrets.token_bytes(32)).decode(),
+            "mysql_root_password": password(),
+            "mysql_app_password": password(),
+            "mysql_backup_password": password(),
+            "ghcr_username": "CHANGE_ME",
+            "ghcr_pull_token": "CHANGE_ME",  # GitHub PAT, scope read:packages only
         },
     }
 

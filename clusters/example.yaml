@@ -8,3 +8,4 @@ EFS_SERVER: fs-00000000.efs.eu-west-3.amazonaws.com
 REPO_URL: https://github.com/example/kube-infra.git
 TARGET_REVISION: main
 APP_REGISTRY: ghcr.io/example/
+APP_REPO_URL: https://github.com/example/kube-app.git

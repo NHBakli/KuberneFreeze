@@ -15,6 +15,7 @@ resources:
   - application-prometheus-operator-crds.yaml
   - application-cert-manager.yaml
   - application-cnpg-operator.yaml
+  - application-mysql-operator.yaml
   - application-storage.yaml
   - application-traefik.yaml
   - application-policies.yaml
@@ -26,6 +27,7 @@ resources:
   - application-headlamp.yaml
   - application-monitoring.yaml
   - application-logging.yaml
+  - application-app-onboarding.yaml
 patches:
   - target:
       kind: Application
@@ -48,3 +50,4 @@ patches:
             - { name: REPO_URL, value: "${REPO_URL}" }
             - { name: TARGET_REVISION, value: "${TARGET_REVISION}" }
             - { name: APP_REGISTRY, value: "${APP_REGISTRY}" }
+            - { name: APP_REPO_URL, value: "${APP_REPO_URL}" }

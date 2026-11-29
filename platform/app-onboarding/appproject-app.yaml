@@ -1,0 +1,24 @@
+---
+# Scope of the application team: the kube-app repository only, the "app"
+# namespace only, no cluster-scoped resource, and no change to the quota and
+# limits set by the platform.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: app
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: app
+spec:
+  description: Application of the kube-app repository
+  sourceRepos:
+    - ${APP_REPO_URL}
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: app
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: ResourceQuota
+    - group: ""
+      kind: LimitRange

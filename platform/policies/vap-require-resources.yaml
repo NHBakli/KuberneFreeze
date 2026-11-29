@@ -17,6 +17,12 @@ spec:
         apiVersions: ["v1"]
         operations: ["CREATE", "UPDATE"]
         resources: ["cronjobs"]
+  # The MySQL Operator adds init containers of its own to the StatefulSet it
+  # generates. The resources of the MySQL and router containers are still set
+  # by the InnoDBCluster podSpec of the kube-app chart.
+  matchConditions:
+    - name: not-mysql-operator
+      expression: "request.userInfo.username != 'system:serviceaccount:mysql-operator:mysql-operator-sa'"
   variables:
     - name: podSpec
       expression: >-

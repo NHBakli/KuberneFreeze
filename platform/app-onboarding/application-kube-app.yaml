@@ -1,0 +1,39 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-app
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: kube-app
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: app
+  source:
+    repoURL: ${APP_REPO_URL}
+    # Release branch of the kube-app repository (see its docs/release.md).
+    targetRevision: main
+    path: deploy/overlays/prod
+    # Same renderer as the platform: kustomize + Helm, with the cluster
+    # settings below substituted in the overlay.
+    plugin:
+      name: kustomize-envsubst
+      env:
+        - { name: CLUSTER_DOMAIN, value: "${CLUSTER_DOMAIN}" }
+        - { name: APP_REGISTRY, value: "${APP_REGISTRY}" }
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: app
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

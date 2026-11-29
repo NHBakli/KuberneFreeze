@@ -1,0 +1,10 @@
+---
+# Fresh install rendered by ArgoCD (helm template): nothing to look up.
+disableLookups: true
+deployment:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 192Mi
+    limits:
+      memory: 384Mi

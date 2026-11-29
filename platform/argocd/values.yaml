@@ -29,6 +29,20 @@ configs:
         end
       end
       return hs
+    # InnoDBCluster (MySQL Operator) is Healthy once ONLINE, so the sync waves
+    # of the application wait for the database before running the migrations.
+    resource.customizations.health.mysql.oracle.com_InnoDBCluster: |
+      hs = { status = "Progressing", message = "Waiting for the cluster to be ONLINE" }
+      if obj.status ~= nil and obj.status.cluster ~= nil and obj.status.cluster.status ~= nil then
+        local s = obj.status.cluster.status
+        hs.message = "cluster " .. s
+        if s == "ONLINE" or s == "ONLINE_PARTIAL" then
+          hs.status = "Healthy"
+        elseif s == "NO_QUORUM" or s == "SPLIT_BRAIN" or s == "INVALID" or s == "OFFLINE" then
+          hs.status = "Degraded"
+        end
+      end
+      return hs
   rbac:
     scopes: "[groups]"
     policy.default: ""

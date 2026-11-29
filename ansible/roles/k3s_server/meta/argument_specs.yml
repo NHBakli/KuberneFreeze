@@ -1,0 +1,17 @@
+---
+argument_specs:
+  main:
+    short_description: Install and configure the k3s server
+    options:
+      k3s_version:
+        type: str
+        required: true
+        description: Pinned k3s release, for example v1.37.2+k3s1.
+      private_ip:
+        type: str
+        required: true
+        description: Stable private IP of the node (inventory host var).
+      public_ip:
+        type: str
+        required: true
+        description: Stable public IP of the entry node (inventory host var).

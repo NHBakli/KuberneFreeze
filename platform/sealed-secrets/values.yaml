@@ -1,0 +1,13 @@
+---
+fullnameOverride: sealed-secrets-controller
+# No automatic key rotation: the restored key stays the only sealing key.
+keyrenewperiod: "0"
+resources:
+  requests:
+    cpu: 10m
+    memory: 48Mi
+  limits:
+    memory: 128Mi
+metrics:
+  serviceMonitor:
+    enabled: true

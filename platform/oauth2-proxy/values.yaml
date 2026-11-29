@@ -1,0 +1,47 @@
+---
+config:
+  existingSecret: oauth2-proxy-secrets
+  configFile: |-
+    email_domains = [ "*" ]
+    # Answer 202 when authenticated: oauth2-proxy only acts as a forwardAuth backend.
+    upstreams = [ "static://202" ]
+
+extraArgs:
+  provider: oidc
+  provider-display-name: Dex
+  oidc-issuer-url: https://dex.${CLUSTER_DOMAIN}
+  redirect-url: https://oauth.${CLUSTER_DOMAIN}/oauth2/callback
+  scope: openid profile email groups
+  oidc-groups-claim: groups
+  allowed-group: k8s-admins
+  # One login for every protected host of the cluster domain.
+  cookie-domain: .${CLUSTER_DOMAIN}
+  whitelist-domain: .${CLUSTER_DOMAIN}
+  cookie-secure: "true"
+  reverse-proxy: "true"
+  set-xauthrequest: "true"
+  skip-provider-button: "true"
+  code-challenge-method: S256
+
+ingress:
+  enabled: true
+  className: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  path: /
+  pathType: Prefix
+  hosts: ["oauth.${CLUSTER_DOMAIN}"]
+  tls:
+    - secretName: oauth2-proxy-tls
+      hosts: ["oauth.${CLUSTER_DOMAIN}"]
+
+metrics:
+  servicemonitor:
+    enabled: true
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi

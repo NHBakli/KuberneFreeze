@@ -1,0 +1,26 @@
+---
+# Logs: Alloy collects pod logs and Kubernetes events through the API and
+# pushes them to Loki; Grafana is the UI (Loki datasource).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: kube-platform
+    includeSelectors: false
+helmCharts:
+  - name: loki
+    repo: https://grafana.github.io/helm-charts
+    version: 7.7.0
+    releaseName: loki
+    namespace: logging
+    valuesFile: values-loki.yaml
+    apiVersions:
+      - monitoring.coreos.com/v1
+  - name: alloy
+    repo: https://grafana.github.io/helm-charts
+    version: 1.16.0
+    releaseName: alloy
+    namespace: logging
+    valuesFile: values-alloy.yaml
+    apiVersions:
+      - monitoring.coreos.com/v1

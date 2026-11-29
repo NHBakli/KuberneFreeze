@@ -1,0 +1,20 @@
+---
+# Single OIDC issuer of the cluster. Federates Keycloak and issues the tokens
+# used by ArgoCD, Grafana, Headlamp, oauth2-proxy, kubectl and the API server.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: kube-platform
+    includeSelectors: false
+helmCharts:
+  - name: dex
+    repo: https://charts.dexidp.io
+    version: 0.26.0
+    releaseName: dex
+    namespace: auth
+    valuesFile: values.yaml
+    apiVersions:
+      - monitoring.coreos.com/v1
+resources:
+  - sealedsecret-dex-secrets.yaml

@@ -1,0 +1,11 @@
+---
+# Cluster settings shared by Ansible and ArgoCD.
+# Every $${NAME} placeholder under platform/ is replaced by the value below
+# (see platform/argocd/files/kustomize-envsubst.sh).
+CLUSTER_NAME: ${cluster}
+CLUSTER_DOMAIN: ${cluster_domain}
+ACME_EMAIL: ${acme_email}
+EFS_SERVER: ${efs_server}
+REPO_URL: ${repo_url}
+TARGET_REVISION: main
+APP_REGISTRY: ${app_registry}

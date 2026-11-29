@@ -1,0 +1,28 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+terraform.tfvars
+
+# Ansible
+*.retry
+.ansible/
+.vault-pass
+vault-pass*
+
+# Kubernetes / local artefacts
+.kube/
+/kubeconfig*
+*.kubeconfig
+charts/
+*.key
+*.pem
+!platform/sealed-secrets/sealing-cert.pem
+
+# Misc
+.env*
+.idea/
+.vscode/
+__pycache__/

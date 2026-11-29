@@ -1,0 +1,22 @@
+# {{ ansible_managed }}
+# The API server reloads this file on change: no restart needed.
+apiVersion: apiserver.config.k8s.io/v1
+kind: AuthenticationConfiguration
+jwt:
+  - issuer:
+      url: {{ k3s_server_oidc_issuer_url }}
+      audiences:
+{% for audience in k3s_server_oidc_audiences %}
+        - {{ audience }}
+{% endfor %}
+      audienceMatchPolicy: MatchAny
+    claimMappings:
+      username:
+        claim: email
+        prefix: "{{ k3s_server_oidc_prefix }}"
+      groups:
+        claim: groups
+        prefix: "{{ k3s_server_oidc_prefix }}"
+    userValidationRules:
+      - expression: "!user.username.startsWith('system:')"
+        message: "the system: prefix is reserved"

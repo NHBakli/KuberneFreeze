@@ -1,0 +1,29 @@
+---
+k3s_server_config_dir: /etc/rancher/k3s
+k3s_server_token: "{{ vault_k3s_token }}"
+k3s_server_install_script_url: "https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_version }}/install.sh"
+
+# Extra names in the API server certificate (kubectl through the public IP or a tunnel).
+k3s_server_tls_san:
+  - "{{ public_ip }}"
+  - "api.{{ cluster.CLUSTER_DOMAIN }}"
+
+# Bundled add-ons replaced by versioned components managed by ArgoCD.
+# local-storage is kept: Prometheus and Loki need node-local disks (TSDB on NFS is unsupported).
+k3s_server_disable:
+  - traefik
+  - servicelb
+
+# Lets Traefik use NodePort 80/443 (HTTP-01 challenge needs port 80).
+# An admission policy restricts NodePort services to the ingress namespace.
+k3s_server_node_port_range: "80-32767"
+
+# OIDC for the Kubernetes API (structured authentication configuration).
+k3s_server_oidc_issuer_url: "https://dex.{{ cluster.CLUSTER_DOMAIN }}"
+k3s_server_oidc_audiences:
+  - kubernetes # kubectl (kubelogin)
+  - headlamp # Headlamp forwards the user's ID token
+k3s_server_oidc_prefix: "oidc:"
+
+# Break-glass admin kubeconfig, fetched locally (git-ignored).
+k3s_server_local_kubeconfig: "{{ playbook_dir }}/../.kube/{{ cluster_name }}-admin.yaml"

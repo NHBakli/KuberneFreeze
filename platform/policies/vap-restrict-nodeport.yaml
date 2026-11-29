@@ -1,0 +1,39 @@
+---
+# The NodePort range starts at 80 (Traefik on 80/443). Any other NodePort or
+# LoadBalancer Service could shadow a host port: only the ingress namespace
+# may create one.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: restrict-nodeport
+  labels:
+    app.kubernetes.io/name: restrict-nodeport
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["services"]
+  validations:
+    - expression: "!has(object.spec.type) || !(object.spec.type in ['NodePort', 'LoadBalancer'])"
+      messageExpression: >-
+        'Service ' + object.metadata.name + ': type ' + object.spec.type
+        + ' is reserved to the ingress namespace; expose it through an Ingress'
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: restrict-nodeport
+  labels:
+    app.kubernetes.io/name: restrict-nodeport
+spec:
+  policyName: restrict-nodeport
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [ingress]

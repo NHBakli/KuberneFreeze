@@ -1,0 +1,31 @@
+---
+# Saves the Let's Encrypt certificates, encrypted with Ansible Vault, into
+# files/<cluster>-tls-backup.vault.yml. site.yml restores them on a fresh
+# cluster, which avoids the Let's Encrypt limit of 5 duplicate certificates a week.
+# Usage: ansible-playbook backup-tls.yml
+
+- name: Back up the TLS certificates issued by cert-manager
+  hosts: k3s_server
+  become: true
+  tasks:
+    - name: Export the certificate secrets without cluster-specific metadata
+      ansible.builtin.shell: >-
+        set -o pipefail &&
+        /usr/local/bin/k3s kubectl get secrets -A -l controller.cert-manager.io/fao=true -o json
+        | jq '{apiVersion: "v1", kind: "List", items: [.items[] | {apiVersion, kind, type, data,
+        metadata: {name: .metadata.name, namespace: .metadata.namespace,
+        labels: .metadata.labels, annotations: .metadata.annotations}}]}'
+      args:
+        executable: /bin/bash
+      register: backup_tls_export
+      changed_when: false
+      no_log: true
+
+    - name: Write the encrypted backup locally
+      ansible.builtin.copy:
+        content: "{{ backup_tls_export.stdout | ansible.builtin.vault(lookup('ansible.builtin.file', playbook_dir ~ '/../.vault-pass')) }}"
+        dest: "{{ playbook_dir }}/files/{{ cluster_name }}-tls-backup.vault.yml"
+        mode: "0600"
+      delegate_to: localhost
+      become: false
+      no_log: true

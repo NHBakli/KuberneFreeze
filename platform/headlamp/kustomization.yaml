@@ -1,0 +1,20 @@
+---
+# Kubernetes UI. Users log in with dex; Headlamp forwards their ID token to
+# the API server, so each user only sees what RBAC grants to their groups.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: kube-platform
+    includeSelectors: false
+helmCharts:
+  - name: headlamp
+    repo: https://kubernetes-sigs.github.io/headlamp/
+    version: 0.46.0
+    releaseName: headlamp
+    namespace: headlamp
+    valuesFile: values.yaml
+    apiVersions:
+      - monitoring.coreos.com/v1
+resources:
+  - sealedsecret-headlamp-oidc.yaml

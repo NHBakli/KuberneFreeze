@@ -1,0 +1,21 @@
+---
+# Single public entry point: Traefik exposed as NodePort 80/443 on every node
+# (only kube-1 is reachable from the Internet, through its stable IP).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: kube-platform
+    includeSelectors: false
+helmCharts:
+  - name: traefik
+    repo: https://traefik.github.io/charts
+    version: 43.0.0
+    releaseName: traefik
+    namespace: ingress
+    includeCRDs: true
+    valuesFile: values.yaml
+    apiVersions:
+      - monitoring.coreos.com/v1
+resources:
+  - configmap-coredns-custom.yaml

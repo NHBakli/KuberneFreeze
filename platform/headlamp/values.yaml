@@ -1,0 +1,64 @@
+---
+config:
+  oidc:
+    secret:
+      create: false
+    # Only OIDC_CLIENT_SECRET is in the sealed secret; the rest is in env below.
+    externalSecret:
+      enabled: true
+      name: headlamp-oidc
+      # OIDC_SCOPES is provided by env below.
+      hasScopes: true
+    callbackURL: https://headlamp.${CLUSTER_DOMAIN}/oidc-callback
+    usePKCE: true
+    autoLogin: true
+
+env:
+  - name: OIDC_CLIENT_ID
+    value: headlamp
+  - name: OIDC_ISSUER_URL
+    value: https://dex.${CLUSTER_DOMAIN}
+  - name: OIDC_CALLBACK_URL
+    value: https://headlamp.${CLUSTER_DOMAIN}/oidc-callback
+  - name: OIDC_SCOPES
+    value: openid,profile,email,groups
+  - name: OIDC_USE_PKCE
+    value: "true"
+
+# No cluster-admin binding for the pod: requests use the user's own token.
+# The service account token stays mounted (in-cluster CA and API address).
+clusterRoleBinding:
+  create: false
+
+ingress:
+  enabled: true
+  ingressClassName: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: headlamp.${CLUSTER_DOMAIN}
+      paths:
+        - path: /
+          type: Prefix
+  tls:
+    - secretName: headlamp-tls
+      hosts: ["headlamp.${CLUSTER_DOMAIN}"]
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 100
+  runAsGroup: 101
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]

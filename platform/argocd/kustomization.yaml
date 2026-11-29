@@ -1,0 +1,28 @@
+---
+# ArgoCD, installed once by Ansible from this directory, then self-managed
+# (Application "argocd" in platform/apps renders the same files).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: argocd
+    includeSelectors: false
+helmCharts:
+  - name: argo-cd
+    repo: https://argoproj.github.io/argo-helm
+    version: 10.20.0
+    releaseName: argocd
+    namespace: argocd
+    includeCRDs: true
+    valuesFile: values.yaml
+    apiVersions:
+      - monitoring.coreos.com/v1
+resources:
+  - sealedsecret-argocd-oidc.yaml
+# Config management plugin "kustomize-envsubst" (sidecar of argocd-repo-server).
+configMapGenerator:
+  - name: argocd-cmp-kustomize-envsubst
+    namespace: argocd
+    files:
+      - plugin.yaml=files/cmp-plugin.yaml
+      - kustomize-envsubst.sh=files/kustomize-envsubst.sh

@@ -1,0 +1,15 @@
+---
+# k3s CoreDNS extension: pods reach the public hostnames of dex and Keycloak
+# through the Traefik service, without leaving the cluster (no hairpin NAT).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: coredns-custom
+    app.kubernetes.io/component: dns
+data:
+  kubefreeze.override: |
+    rewrite stop name exact dex.${CLUSTER_DOMAIN} traefik.ingress.svc.cluster.local answer auto
+    rewrite stop name exact auth.${CLUSTER_DOMAIN} traefik.ingress.svc.cluster.local answer auto

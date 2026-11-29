@@ -1,0 +1,18 @@
+# {{ ansible_managed }}
+node-name: {{ inventory_hostname }}
+node-ip: {{ private_ip }}
+advertise-address: {{ private_ip }}
+token: {{ k3s_server_token }}
+write-kubeconfig-mode: "0600"
+tls-san:
+{% for san in k3s_server_tls_san %}
+  - {{ san }}
+{% endfor %}
+disable:
+{% for component in k3s_server_disable %}
+  - {{ component }}
+{% endfor %}
+service-node-port-range: "{{ k3s_server_node_port_range }}"
+secrets-encryption: true
+kube-apiserver-arg:
+  - authentication-config={{ k3s_server_config_dir }}/authn-config.yaml

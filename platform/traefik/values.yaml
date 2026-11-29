@@ -1,0 +1,61 @@
+---
+deployment:
+  replicas: 2
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+ingressClass:
+  enabled: true
+  isDefaultClass: true
+  name: traefik
+ingressRoute:
+  dashboard:
+    enabled: false
+providers:
+  kubernetesCRD:
+    enabled: true
+    allowCrossNamespace: false
+  kubernetesIngress:
+    enabled: true
+
+service:
+  spec:
+    type: NodePort
+ports:
+  web:
+    nodePort: 80
+    # Let's Encrypt follows this redirect for HTTP-01 challenges.
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+  websecure:
+    nodePort: 443
+
+log:
+  format: json
+accessLog:
+  enabled: true
+  format: json
+metrics:
+  prometheus:
+    serviceMonitor:
+      enabled: true

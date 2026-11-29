@@ -1,0 +1,7 @@
+---
+controller:
+  replicas: 1
+externalSnapshotter:
+  enabled: false
+storageClass:
+  create: false

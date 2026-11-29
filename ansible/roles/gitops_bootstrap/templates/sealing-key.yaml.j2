@@ -1,0 +1,15 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sealed-secrets-key-restored
+  namespace: sealed-secrets
+  labels:
+    sealedsecrets.bitnami.com/sealed-secrets-key: active
+    app.kubernetes.io/name: sealed-secrets
+    app.kubernetes.io/part-of: kube-platform
+    app.kubernetes.io/managed-by: ansible
+type: kubernetes.io/tls
+data:
+  tls.crt: {{ gitops_bootstrap_sealing_crt | b64encode }}
+  tls.key: {{ gitops_bootstrap_sealing_key | b64encode }}

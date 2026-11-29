@@ -1,0 +1,13 @@
+---
+argument_specs:
+  main:
+    short_description: Install the k3s agent and join the cluster
+    options:
+      k3s_version:
+        type: str
+        required: true
+        description: Pinned k3s release. Must not be newer than the server.
+      private_ip:
+        type: str
+        required: true
+        description: Stable private IP of the node (inventory host var).

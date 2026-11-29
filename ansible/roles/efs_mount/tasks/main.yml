@@ -1,0 +1,18 @@
+---
+# The CSI NFS driver mounts EFS by itself inside pods. This host mount only
+# checks EFS is reachable early and creates the directory used as volume root.
+- name: Mount the EFS file system
+  ansible.posix.mount:
+    src: "{{ efs_mount_server }}:/"
+    path: "{{ efs_mount_path }}"
+    fstype: nfs4
+    opts: "{{ efs_mount_options }}"
+    state: mounted
+
+- name: Create the root directory of Kubernetes volumes
+  ansible.builtin.file:
+    path: "{{ efs_mount_path }}/{{ efs_mount_k8s_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"

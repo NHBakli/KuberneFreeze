@@ -1,0 +1,46 @@
+---
+# Rolling k3s upgrade, one node at a time: drain -> upgrade -> uncordon.
+# 1. Bump k3s_version in group_vars/all/versions.yml.
+# 2. ansible-playbook upgrade.yml
+# The server goes first: agents must never run a newer version than the server.
+
+- name: Upgrade the k3s server, then the agents, one node at a time
+  hosts: k3s_server:k3s_agent
+  become: true
+  serial: 1
+  vars_files:
+    - vars/secrets.vault.yml
+  vars:
+    kubectl: /usr/local/bin/k3s kubectl
+    server: "{{ groups['k3s_server'][0] }}"
+  tasks:
+    - name: Drain the node
+      ansible.builtin.command: >-
+        {{ kubectl }} drain {{ inventory_hostname }}
+        --ignore-daemonsets --delete-emptydir-data --timeout=300s
+      delegate_to: "{{ server }}"
+      changed_when: true
+
+    - name: Upgrade the server binary
+      ansible.builtin.include_role:
+        name: k3s_server
+      when: inventory_hostname in groups['k3s_server']
+
+    - name: Upgrade the agent binary
+      ansible.builtin.include_role:
+        name: k3s_agent
+      when: inventory_hostname in groups['k3s_agent']
+
+    - name: Flush handlers so k3s restarts before the uncordon
+      ansible.builtin.meta: flush_handlers
+
+    - name: Wait for the node to be Ready
+      ansible.builtin.command: >-
+        {{ kubectl }} wait --for=condition=Ready node/{{ inventory_hostname }} --timeout=300s
+      delegate_to: "{{ server }}"
+      changed_when: false
+
+    - name: Uncordon the node
+      ansible.builtin.command: "{{ kubectl }} uncordon {{ inventory_hostname }}"
+      delegate_to: "{{ server }}"
+      changed_when: true

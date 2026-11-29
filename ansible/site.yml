@@ -1,0 +1,44 @@
+---
+# Full provisioning: bare Ubuntu nodes -> k3s cluster -> ArgoCD reconciling the platform.
+# Usage: ansible-playbook site.yml   (from the ansible/ directory)
+
+- name: Prepare every node
+  hosts: k3s_cluster
+  become: true
+  roles:
+    - role: common
+      tags: [common]
+
+- name: Prepare the shared EFS file system
+  hosts: k3s_server
+  become: true
+  roles:
+    - role: efs_mount
+      tags: [efs]
+
+- name: Install the k3s server (control plane)
+  hosts: k3s_server
+  become: true
+  vars_files:
+    - vars/secrets.vault.yml
+  roles:
+    - role: k3s_server
+      tags: [k3s, k3s_server]
+
+- name: Install the k3s agents (workers)
+  hosts: k3s_agent
+  become: true
+  vars_files:
+    - vars/secrets.vault.yml
+  roles:
+    - role: k3s_agent
+      tags: [k3s, k3s_agent]
+
+- name: Bootstrap GitOps (ArgoCD takes over from here)
+  hosts: k3s_server
+  become: true
+  vars_files:
+    - vars/secrets.vault.yml
+  roles:
+    - role: gitops_bootstrap
+      tags: [gitops]

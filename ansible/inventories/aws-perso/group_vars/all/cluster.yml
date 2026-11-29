@@ -1,0 +1,5 @@
+---
+# Cluster settings come from clusters/<cluster_name>.yaml, the single source
+# of truth shared with ArgoCD. Only add Ansible-specific overrides here.
+cluster_config_file: "{{ playbook_dir }}/../clusters/{{ cluster_name }}.yaml"
+cluster: "{{ lookup('ansible.builtin.file', cluster_config_file) | from_yaml }}"

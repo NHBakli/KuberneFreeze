@@ -1,0 +1,8 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ConfigManagementPlugin
+metadata:
+  name: kustomize-envsubst
+spec:
+  generate:
+    command: [sh, /home/argocd/cmp-server/scripts/kustomize-envsubst.sh]

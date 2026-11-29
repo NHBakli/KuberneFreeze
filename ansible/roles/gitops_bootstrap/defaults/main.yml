@@ -1,0 +1,28 @@
+---
+gitops_bootstrap_kubectl: /usr/local/bin/k3s kubectl
+gitops_bootstrap_workdir: /var/lib/rancher/k3s/bootstrap
+gitops_bootstrap_repo_root: "{{ playbook_dir }}/.."
+gitops_bootstrap_render: "{{ gitops_bootstrap_repo_root }}/scripts/render.sh"
+
+# Rendered locally from the Git working copy, applied in this order.
+# Everything else is deployed by ArgoCD from platform/apps.
+gitops_bootstrap_first_component: namespaces
+gitops_bootstrap_components:
+  - sealed-secrets # must decrypt the SealedSecrets of the next components
+  - prometheus-operator-crds # ServiceMonitor CRD used by the ArgoCD chart
+  - argocd
+
+# Same field manager as ArgoCD: it adopts these objects without conflicts.
+gitops_bootstrap_field_manager: argocd-controller
+
+# Sealed Secrets key pair: every SealedSecret in Git is encrypted for it.
+gitops_bootstrap_sealing_crt: "{{ vault_sealed_secrets_tls_crt }}"
+gitops_bootstrap_sealing_key: "{{ vault_sealed_secrets_tls_key }}"
+
+# Optional backup of the Let's Encrypt certificates (playbook backup-tls.yml),
+# restored to avoid the Let's Encrypt duplicate certificate limit.
+gitops_bootstrap_tls_backup: "{{ playbook_dir }}/files/{{ cluster_name }}-tls-backup.vault.yml"
+
+# Optional Git credentials for private repositories:
+# { url: "https://github.com/<owner>", username: "...", password: "<token>" }
+gitops_bootstrap_repo_credentials: "{{ vault_gitops_repo_credentials | default({}) }}"

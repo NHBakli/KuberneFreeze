@@ -1,0 +1,60 @@
+---
+# Pods may only pull from the private application registry and from the
+# PostgreSQL images of CloudNativePG (official database chart).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: allowed-registries
+  labels:
+    app.kubernetes.io/name: allowed-registries
+spec:
+  failurePolicy: Fail
+  paramKind:
+    apiVersion: v1
+    kind: ConfigMap
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  variables:
+    - name: prefixes
+      expression: "params.data.prefixes.split(',').map(p, p.trim())"
+    - name: images
+      expression: >-
+        object.spec.containers.map(c, c.image)
+        + (has(object.spec.initContainers) ? object.spec.initContainers.map(c, c.image) : [])
+  validations:
+    - expression: "variables.images.all(i, variables.prefixes.exists(p, i.startsWith(p)))"
+      messageExpression: >-
+        'image(s) ' + variables.images.filter(i, !variables.prefixes.exists(p, i.startsWith(p))).join(', ')
+        + ' not allowed; allowed registries: ' + variables.prefixes.join(', ')
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: allowed-registries
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: allowed-registries
+data:
+  prefixes: ${APP_REGISTRY},ghcr.io/cloudnative-pg/
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: allowed-registries
+  labels:
+    app.kubernetes.io/name: allowed-registries
+spec:
+  policyName: allowed-registries
+  validationActions: [Deny]
+  paramRef:
+    name: allowed-registries
+    namespace: kube-system
+    parameterNotFoundAction: Deny
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubefreeze.io/policy-enforce: "true"

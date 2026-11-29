@@ -1,0 +1,13 @@
+---
+# Cluster permissions granted to OIDC groups (prefix "oidc:" set in the API
+# server authentication configuration). Never to individual users.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: kube-platform
+      app.kubernetes.io/component: rbac
+    includeSelectors: false
+resources:
+  - clusterrolebinding-oidc-k8s-admins.yaml
+  - clusterrolebinding-oidc-k8s-viewers.yaml

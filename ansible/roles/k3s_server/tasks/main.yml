@@ -1,0 +1,86 @@
+---
+- name: Create the k3s configuration directory
+  ansible.builtin.file:
+    path: "{{ k3s_server_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the k3s server configuration
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ k3s_server_config_dir }}/config.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Restart k3s
+
+- name: Write the API server OIDC authentication configuration
+  ansible.builtin.template:
+    src: authn-config.yaml.j2
+    dest: "{{ k3s_server_config_dir }}/authn-config.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+
+# The API server validates tokens against dex. Resolving dex to the node's
+# own private IP avoids depending on hairpin NAT through the public IP.
+- name: Resolve dex locally for the API server
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '\sdex\.{{ cluster.CLUSTER_DOMAIN | regex_escape }}$'
+    line: "{{ private_ip }} dex.{{ cluster.CLUSTER_DOMAIN }}"
+
+- name: Read the installed k3s version
+  ansible.builtin.command: /usr/local/bin/k3s --version
+  register: k3s_server_installed
+  changed_when: false
+  failed_when: false
+
+- name: Download the k3s install script of the pinned version
+  ansible.builtin.get_url:
+    url: "{{ k3s_server_install_script_url }}"
+    dest: /usr/local/share/k3s-install.sh
+    owner: root
+    group: root
+    mode: "0755"
+    force: true
+  when: k3s_version not in k3s_server_installed.stdout | default('')
+
+- name: Install or upgrade the k3s server
+  ansible.builtin.command: /usr/local/share/k3s-install.sh
+  environment:
+    INSTALL_K3S_VERSION: "{{ k3s_version }}"
+    INSTALL_K3S_EXEC: server
+  when: k3s_version not in k3s_server_installed.stdout | default('')
+  changed_when: true
+
+- name: Ensure k3s is enabled and running
+  ansible.builtin.systemd_service:
+    name: k3s
+    enabled: true
+    state: started
+
+- name: Wait for the server node to be Ready
+  ansible.builtin.command: >-
+    /usr/local/bin/k3s kubectl wait --for=condition=Ready
+    node/{{ inventory_hostname }} --timeout=30s
+  register: k3s_server_ready
+  until: k3s_server_ready.rc == 0
+  retries: 20
+  delay: 10
+  changed_when: false
+
+- name: Fetch the break-glass admin kubeconfig (use it through an SSM tunnel)
+  ansible.builtin.fetch:
+    src: "{{ k3s_server_config_dir }}/k3s.yaml"
+    dest: "{{ k3s_server_local_kubeconfig }}"
+    flat: true
+
+- name: Restrict the local admin kubeconfig permissions
+  ansible.builtin.file:
+    path: "{{ k3s_server_local_kubeconfig }}"
+    mode: "0600"
+  delegate_to: localhost
+  become: false

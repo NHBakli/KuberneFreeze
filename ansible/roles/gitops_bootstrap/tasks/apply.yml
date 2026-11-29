@@ -1,0 +1,27 @@
+---
+# Server-side apply of one rendered manifest file, only when it differs from the cluster.
+# Inputs: gitops_bootstrap_name, gitops_bootstrap_manifest
+- name: Copy the rendered manifests to the server - {{ gitops_bootstrap_name }}
+  ansible.builtin.copy:
+    content: "{{ gitops_bootstrap_manifest }}"
+    dest: "{{ gitops_bootstrap_workdir }}/{{ gitops_bootstrap_name }}.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Compare the manifests with the cluster - {{ gitops_bootstrap_name }}
+  ansible.builtin.command: >-
+    {{ gitops_bootstrap_kubectl }} diff --server-side
+    --field-manager={{ gitops_bootstrap_field_manager }} --force-conflicts
+    -f {{ gitops_bootstrap_workdir }}/{{ gitops_bootstrap_name }}.yaml
+  register: gitops_bootstrap_diff
+  changed_when: false
+  failed_when: gitops_bootstrap_diff.rc > 1
+
+- name: Apply the manifests - {{ gitops_bootstrap_name }}
+  ansible.builtin.command: >-
+    {{ gitops_bootstrap_kubectl }} apply --server-side
+    --field-manager={{ gitops_bootstrap_field_manager }} --force-conflicts
+    -f {{ gitops_bootstrap_workdir }}/{{ gitops_bootstrap_name }}.yaml
+  when: gitops_bootstrap_diff.rc == 1
+  changed_when: true

@@ -1,0 +1,71 @@
+---
+- name: Wait for the API server to be ready
+  ansible.builtin.command: "{{ gitops_bootstrap_kubectl }} get --raw=/readyz"
+  register: gitops_bootstrap_readyz
+  until: gitops_bootstrap_readyz.rc == 0
+  retries: 30
+  delay: 10
+  changed_when: false
+
+- name: Create the bootstrap working directory
+  ansible.builtin.file:
+    path: "{{ gitops_bootstrap_workdir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Render the bootstrap components from the Git working copy
+  ansible.builtin.command: >-
+    {{ gitops_bootstrap_render }} {{ cluster_name }}
+    platform/{{ item }}
+  loop: "{{ [gitops_bootstrap_first_component] + gitops_bootstrap_components }}"
+  register: gitops_bootstrap_rendered
+  delegate_to: localhost
+  become: false
+  run_once: true
+  changed_when: false
+
+- name: Apply the namespaces
+  ansible.builtin.include_tasks: apply.yml
+  vars:
+    gitops_bootstrap_name: "{{ gitops_bootstrap_rendered.results[0].item }}"
+    gitops_bootstrap_manifest: "{{ gitops_bootstrap_rendered.results[0].stdout }}"
+
+- name: Restore the Sealed Secrets key before the controller starts
+  ansible.builtin.include_tasks: sealing_key.yml
+
+- name: Restore the TLS certificates backup
+  ansible.builtin.include_tasks: tls_restore.yml
+
+- name: Apply the bootstrap components
+  ansible.builtin.include_tasks: apply.yml
+  loop: "{{ gitops_bootstrap_rendered.results[1:] }}"
+  loop_control:
+    label: "{{ item.item }}"
+  vars:
+    gitops_bootstrap_name: "{{ item.item }}"
+    gitops_bootstrap_manifest: "{{ item.stdout }}"
+
+- name: Wait for ArgoCD to be available
+  ansible.builtin.command: >-
+    {{ gitops_bootstrap_kubectl }} -n argocd rollout status {{ item }} --timeout=300s
+  loop:
+    - deployment/argocd-server
+    - deployment/argocd-repo-server
+    - statefulset/argocd-application-controller
+  changed_when: false
+
+- name: Register the Git credentials in ArgoCD
+  when: gitops_bootstrap_repo_credentials | length > 0
+  no_log: true
+  ansible.builtin.include_tasks: apply.yml
+  vars:
+    gitops_bootstrap_name: repo-credentials
+    gitops_bootstrap_manifest: "{{ lookup('ansible.builtin.template', 'repo-credentials.yaml.j2') }}"
+
+- name: Create the root Application (app of apps)
+  ansible.builtin.include_tasks: apply.yml
+  vars:
+    gitops_bootstrap_name: root-app
+    gitops_bootstrap_manifest: "{{ lookup('ansible.builtin.template', 'root-app.yaml.j2') }}"

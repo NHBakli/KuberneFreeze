@@ -1,0 +1,154 @@
+---
+global:
+  domain: argocd.${CLUSTER_DOMAIN}
+
+configs:
+  params:
+    # TLS is terminated by Traefik.
+    server.insecure: true
+  cm:
+    # Login only through dex (OIDC). Break-glass: the k3s admin kubeconfig.
+    admin.enabled: false
+    exec.enabled: false
+    oidc.config: |
+      name: Dex
+      issuer: https://dex.${CLUSTER_DOMAIN}
+      clientID: argocd
+      clientSecret: $argocd-oidc:clientSecret
+      requestedScopes: [openid, profile, email, groups]
+    # Health of child Applications, so that sync waves of the app of apps
+    # wait for each component to be Healthy before starting the next one.
+    resource.customizations.health.argoproj.io_Application: |
+      hs = {}
+      hs.status = "Progressing"
+      hs.message = ""
+      if obj.status ~= nil and obj.status.health ~= nil then
+        hs.status = obj.status.health.status
+        if obj.status.health.message ~= nil then
+          hs.message = obj.status.health.message
+        end
+      end
+      return hs
+  rbac:
+    scopes: "[groups]"
+    policy.default: ""
+    policy.csv: |
+      g, k8s-admins, role:admin
+      g, k8s-viewers, role:readonly
+      p, role:app-dev, applications, get, app/*, allow
+      p, role:app-dev, applications, sync, app/*, allow
+      p, role:app-dev, applications, action/*, app/*, allow
+      p, role:app-dev, logs, get, app/*, allow
+      p, role:app-dev, projects, get, app, allow
+      g, app-devs, role:app-dev
+
+# dex is a platform component of its own (platform/dex), shared by every tool.
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 10m
+      memory: 48Mi
+    limits:
+      memory: 128Mi
+
+controller:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 768Mi
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+server:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    tls: true
+
+redis:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
+repoServer:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 96Mi
+    limits:
+      memory: 512Mi
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+  # Sidecar running the kustomize-envsubst plugin: kustomize + helm come from
+  # the ArgoCD image itself, so the versions match the repo-server.
+  extraContainers:
+    - name: kustomize-envsubst
+      image: quay.io/argoproj/argocd:v3.6.3
+      command: [/var/run/argocd/argocd-cmp-server]
+      env:
+        - name: HELM_CACHE_HOME
+          value: /tmp/helm/cache
+        - name: HELM_CONFIG_HOME
+          value: /tmp/helm/config
+        - name: HELM_DATA_HOME
+          value: /tmp/helm/data
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+        seccompProfile:
+          type: RuntimeDefault
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 768Mi
+      volumeMounts:
+        - name: var-files
+          mountPath: /var/run/argocd
+        - name: plugins
+          mountPath: /home/argocd/cmp-server/plugins
+        - name: cmp-kustomize-envsubst
+          mountPath: /home/argocd/cmp-server/config/plugin.yaml
+          subPath: plugin.yaml
+        - name: cmp-kustomize-envsubst
+          mountPath: /home/argocd/cmp-server/scripts/kustomize-envsubst.sh
+          subPath: kustomize-envsubst.sh
+        - name: cmp-tmp
+          mountPath: /tmp
+  volumes:
+    - name: cmp-kustomize-envsubst
+      configMap:
+        name: argocd-cmp-kustomize-envsubst
+    - name: cmp-tmp
+      emptyDir: {}

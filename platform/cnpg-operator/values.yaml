@@ -1,0 +1,9 @@
+---
+resources:
+  requests:
+    cpu: 50m
+    memory: 96Mi
+  limits:
+    memory: 256Mi
+monitoring:
+  podMonitorEnabled: true

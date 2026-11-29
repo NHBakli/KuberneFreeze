@@ -1,0 +1,6 @@
+---
+profile: production
+exclude_paths:
+  - terraform/
+  - platform/
+  - .pre-commit-config.yaml

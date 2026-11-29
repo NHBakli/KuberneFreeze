@@ -1,0 +1,8 @@
+---
+# Nodes have no public SSH: every connection is an SSH session tunnelled
+# through AWS SSM Session Manager (ansible_host is the instance ID).
+ansible_user: ubuntu
+ansible_ssh_common_args: >-
+  -o StrictHostKeyChecking=accept-new
+  -o ProxyCommand="sh -c 'aws ssm start-session --region {{ aws_region }} --target %h
+  --document-name AWS-StartSSHSession --parameters portNumber=%p'"

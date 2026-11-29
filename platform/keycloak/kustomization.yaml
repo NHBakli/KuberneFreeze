@@ -1,0 +1,19 @@
+---
+# Identity provider deployed in the cluster (users and groups).
+# dex federates it; no tool talks to Keycloak directly.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: auth
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: kube-platform
+    includeSelectors: false
+resources:
+  - cluster-keycloak-db.yaml
+  - configmap-keycloak-realm.yaml
+  - deployment-keycloak.yaml
+  - service-keycloak.yaml
+  - ingress-keycloak.yaml
+  - servicemonitor-keycloak.yaml
+  - sealedsecret-keycloak-admin.yaml
+  - sealedsecret-keycloak-realm-secrets.yaml

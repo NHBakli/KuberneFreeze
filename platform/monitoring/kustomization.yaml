@@ -1,0 +1,24 @@
+---
+# Metrics, dashboards and alerts: Prometheus + Grafana + Alertmanager (Discord).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: kube-platform
+    includeSelectors: false
+helmCharts:
+  - name: kube-prometheus-stack
+    repo: https://prometheus-community.github.io/helm-charts
+    version: 94.2.1
+    releaseName: kps
+    namespace: monitoring
+    valuesFile: values.yaml
+    apiVersions:
+      - cert-manager.io/v1
+      - monitoring.coreos.com/v1
+resources:
+  - middleware-oauth2-proxy.yaml
+  - prometheusrule-platform.yaml
+  - sealedsecret-grafana-admin.yaml
+  - sealedsecret-grafana-oidc.yaml
+  - sealedsecret-alertmanager-discord.yaml

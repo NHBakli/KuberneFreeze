@@ -1,0 +1,6 @@
+---
+efs_mount_server: "{{ cluster.EFS_SERVER }}"
+efs_mount_path: /mnt/efs
+efs_mount_options: nfsvers=4.1,rsize=1048576,wsize=1048576,hard,timeo=600,retrans=2,noresvport,_netdev,nofail
+# Root of the Kubernetes volumes on EFS (share of the efs-nfs StorageClass).
+efs_mount_k8s_dir: k8s

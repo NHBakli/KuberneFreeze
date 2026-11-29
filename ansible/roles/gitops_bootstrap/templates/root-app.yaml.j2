@@ -1,0 +1,33 @@
+---
+# Root of the app-of-apps: renders platform/apps, which declares one
+# Application per platform component. The cluster settings below are passed
+# to the kustomize-envsubst plugin and propagated to every child Application.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: root
+    app.kubernetes.io/part-of: kube-platform
+    app.kubernetes.io/managed-by: ansible
+spec:
+  project: default
+  source:
+    repoURL: {{ cluster.REPO_URL }}
+    targetRevision: {{ cluster.TARGET_REVISION }}
+    path: platform/apps
+    plugin:
+      name: kustomize-envsubst
+      env:
+{% for key, value in cluster.items() %}
+        - name: {{ key }}
+          value: "{{ value }}"
+{% endfor %}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

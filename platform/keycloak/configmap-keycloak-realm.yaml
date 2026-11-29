@@ -1,0 +1,79 @@
+---
+# Realm imported at first start (--import-realm). An existing realm is never
+# overwritten: later changes need a manual re-import or the admin console.
+# ${ALICE_PASSWORD}-style placeholders are resolved by Keycloak from its
+# environment (sealed secret keycloak-realm-secrets).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-realm
+  labels:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/component: identity-provider
+data:
+  kube-realm.json: |
+    {
+      "realm": "kube",
+      "displayName": "KubeFreeze",
+      "enabled": true,
+      "sslRequired": "external",
+      "registrationAllowed": false,
+      "loginWithEmailAllowed": true,
+      "bruteForceProtected": true,
+      "groups": [
+        { "name": "k8s-admins" },
+        { "name": "k8s-viewers" },
+        { "name": "app-devs" }
+      ],
+      "users": [
+        {
+          "username": "alice", "email": "alice@kubefreeze.local", "emailVerified": true,
+          "firstName": "Alice", "lastName": "Admin", "enabled": true,
+          "credentials": [{ "type": "password", "value": "${ALICE_PASSWORD}", "temporary": false }],
+          "groups": ["/k8s-admins"]
+        },
+        {
+          "username": "bob", "email": "bob@kubefreeze.local", "emailVerified": true,
+          "firstName": "Bob", "lastName": "Viewer", "enabled": true,
+          "credentials": [{ "type": "password", "value": "${BOB_PASSWORD}", "temporary": false }],
+          "groups": ["/k8s-viewers"]
+        },
+        {
+          "username": "carol", "email": "carol@kubefreeze.local", "emailVerified": true,
+          "firstName": "Carol", "lastName": "Developer", "enabled": true,
+          "credentials": [{ "type": "password", "value": "${CAROL_PASSWORD}", "temporary": false }],
+          "groups": ["/app-devs"]
+        }
+      ],
+      "clients": [
+        {
+          "clientId": "dex",
+          "name": "dex (OIDC federation)",
+          "protocol": "openid-connect",
+          "enabled": true,
+          "publicClient": false,
+          "clientAuthenticatorType": "client-secret",
+          "secret": "${DEX_CLIENT_SECRET}",
+          "standardFlowEnabled": true,
+          "implicitFlowEnabled": false,
+          "directAccessGrantsEnabled": false,
+          "serviceAccountsEnabled": false,
+          "redirectUris": ["https://dex.${CLUSTER_DOMAIN}/callback"],
+          "webOrigins": [],
+          "protocolMappers": [
+            {
+              "name": "groups",
+              "protocol": "openid-connect",
+              "protocolMapper": "oidc-group-membership-mapper",
+              "config": {
+                "claim.name": "groups",
+                "full.path": "false",
+                "id.token.claim": "true",
+                "access.token.claim": "true",
+                "userinfo.token.claim": "true"
+              }
+            }
+          ]
+        }
+      ]
+    }

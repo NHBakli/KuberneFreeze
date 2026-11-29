@@ -1,0 +1,25 @@
+---
+# Without this key, a fresh cluster could not decrypt the SealedSecrets in Git.
+- name: Copy the Sealed Secrets key to the server
+  ansible.builtin.template:
+    src: sealing-key.yaml.j2
+    dest: "{{ gitops_bootstrap_workdir }}/sealing-key.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Apply the Sealed Secrets key
+  ansible.builtin.command: >-
+    {{ gitops_bootstrap_kubectl }} apply --server-side
+    --field-manager={{ gitops_bootstrap_field_manager }}
+    -f {{ gitops_bootstrap_workdir }}/sealing-key.yaml
+  register: gitops_bootstrap_sealing_apply
+  changed_when: "'unchanged' not in gitops_bootstrap_sealing_apply.stdout"
+  no_log: true
+
+- name: Remove the plaintext key from the server disk
+  ansible.builtin.file:
+    path: "{{ gitops_bootstrap_workdir }}/sealing-key.yaml"
+    state: absent
+  changed_when: false

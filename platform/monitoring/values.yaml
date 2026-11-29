@@ -1,0 +1,190 @@
+---
+# CRDs come from the prometheus-operator-crds Application (installed first).
+crds:
+  enabled: false
+
+# k3s runs the control plane in a single process and does not expose these
+# components separately: scraping them would only produce false alerts.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeEtcd:
+  enabled: false
+defaultRules:
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+    windows: false
+
+prometheusOperator:
+  # Webhook certificates issued by cert-manager instead of a Helm hook Job.
+  admissionWebhooks:
+    certManager:
+      enabled: true
+    patch:
+      enabled: false
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+prometheus:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.middlewares: monitoring-oauth2-proxy@kubernetescrd
+    hosts: ["prometheus.${CLUSTER_DOMAIN}"]
+    paths: [/]
+    tls:
+      - secretName: prometheus-tls
+        hosts: ["prometheus.${CLUSTER_DOMAIN}"]
+  prometheusSpec:
+    externalUrl: https://prometheus.${CLUSTER_DOMAIN}
+    retention: 3d
+    retentionSize: 6GB
+    # Select every ServiceMonitor / PodMonitor / rule of the cluster.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 1536Mi
+    # Node-local disk: the Prometheus TSDB is not supported on NFS.
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 8Gi
+
+alertmanager:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.middlewares: monitoring-oauth2-proxy@kubernetescrd
+    hosts: ["alertmanager.${CLUSTER_DOMAIN}"]
+    paths: [/]
+    tls:
+      - secretName: alertmanager-tls
+        hosts: ["alertmanager.${CLUSTER_DOMAIN}"]
+  alertmanagerSpec:
+    externalUrl: https://alertmanager.${CLUSTER_DOMAIN}
+    retention: 72h
+    # Mounted under /etc/alertmanager/secrets/alertmanager-discord/
+    secrets: [alertmanager-discord]
+    resources:
+      requests:
+        cpu: 10m
+        memory: 48Mi
+      limits:
+        memory: 128Mi
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      receiver: discord
+      group_by: [alertname, namespace]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 12h
+      routes:
+        # Always-firing heartbeat alerts: useful for dead man's switches, noise on Discord.
+        - receiver: "null"
+          matchers: ['alertname =~ "Watchdog|InfoInhibitor"']
+    inhibit_rules:
+      - source_matchers: ['severity = "critical"']
+        target_matchers: ['severity =~ "warning|info"']
+        equal: [namespace, alertname]
+    receivers:
+      - name: "null"
+      - name: discord
+        discord_configs:
+          - webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord/webhook-url
+            send_resolved: true
+
+grafana:
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  # GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
+  envFromSecret: grafana-oidc
+  persistence:
+    enabled: false
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    hosts: ["grafana.${CLUSTER_DOMAIN}"]
+    tls:
+      - secretName: grafana-tls
+        hosts: ["grafana.${CLUSTER_DOMAIN}"]
+  grafana.ini:
+    server:
+      root_url: https://grafana.${CLUSTER_DOMAIN}
+    auth:
+      disable_login_form: true
+      oauth_auto_login: true
+    auth.generic_oauth:
+      enabled: true
+      name: Dex
+      client_id: grafana
+      scopes: openid profile email groups
+      auth_url: https://dex.${CLUSTER_DOMAIN}/auth
+      token_url: https://dex.${CLUSTER_DOMAIN}/token
+      api_url: https://dex.${CLUSTER_DOMAIN}/userinfo
+      use_pkce: true
+      allow_sign_up: true
+      login_attribute_path: preferred_username
+      groups_attribute_path: groups
+      role_attribute_path: >-
+        contains(groups[*], 'k8s-admins') && 'Admin'
+        || contains(groups[*], 'app-devs') && 'Editor'
+        || 'Viewer'
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      uid: loki
+      access: proxy
+      url: http://loki.logging.svc.cluster.local:3100
+  resources:
+    requests:
+      cpu: 50m
+      memory: 192Mi
+    limits:
+      memory: 512Mi
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 48Mi
+    limits:
+      memory: 128Mi
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 24Mi
+    limits:
+      memory: 64Mi

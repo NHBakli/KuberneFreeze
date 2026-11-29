@@ -1,0 +1,17 @@
+---
+# Native admission control (ValidatingAdmissionPolicy, CEL). Policies 1-4 apply
+# to namespaces labelled kubefreeze.io/policy-enforce=true (the application
+# namespaces); policy 5 applies to the whole cluster.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: kube-platform
+      app.kubernetes.io/component: admission-policy
+    includeSelectors: false
+resources:
+  - vap-require-resources.yaml
+  - vap-require-labels.yaml
+  - vap-allowed-registries.yaml
+  - vap-disallow-latest-tag.yaml
+  - vap-restrict-nodeport.yaml

@@ -1,0 +1,105 @@
+---
+# $NAME values (no braces) are expanded by dex from its environment
+# (sealed secret dex-secrets). ${CLUSTER_DOMAIN} is a cluster placeholder.
+envFrom:
+  - secretRef:
+      name: dex-secrets
+
+config:
+  issuer: https://dex.${CLUSTER_DOMAIN}
+  storage:
+    type: kubernetes
+    config:
+      inCluster: true
+  web:
+    http: 0.0.0.0:5556
+  telemetry:
+    http: 0.0.0.0:5558
+  oauth2:
+    skipApprovalScreen: true
+    responseTypes: [code]
+  expiry:
+    idTokens: 1h
+    refreshTokens:
+      validIfNotUsedFor: 24h
+  enablePasswordDB: false
+
+  connectors:
+    - type: oidc
+      id: keycloak
+      name: Keycloak
+      config:
+        issuer: https://auth.${CLUSTER_DOMAIN}/realms/kube
+        clientID: dex
+        clientSecret: $KEYCLOAK_CLIENT_SECRET
+        redirectURI: https://dex.${CLUSTER_DOMAIN}/callback
+        scopes: [openid, profile, email]
+        userNameKey: preferred_username
+        # Keycloak puts the groups claim in the ID token (realm mapper).
+        insecureEnableGroups: true
+
+  staticClients:
+    - id: argocd
+      name: Argo CD
+      secretEnv: ARGOCD_CLIENT_SECRET
+      redirectURIs:
+        - https://argocd.${CLUSTER_DOMAIN}/auth/callback
+    - id: grafana
+      name: Grafana
+      secretEnv: GRAFANA_CLIENT_SECRET
+      redirectURIs:
+        - https://grafana.${CLUSTER_DOMAIN}/login/generic_oauth
+    - id: headlamp
+      name: Headlamp
+      secretEnv: HEADLAMP_CLIENT_SECRET
+      redirectURIs:
+        - https://headlamp.${CLUSTER_DOMAIN}/oidc-callback
+    - id: oauth2-proxy
+      name: Prometheus and Alertmanager
+      secretEnv: OAUTH2_PROXY_CLIENT_SECRET
+      redirectURIs:
+        - https://oauth.${CLUSTER_DOMAIN}/oauth2/callback
+    # kubectl through kubelogin: public client (no secret on laptops), PKCE.
+    - id: kubernetes
+      name: kubectl
+      public: true
+      redirectURIs:
+        - http://localhost:8000
+        - http://localhost:18000
+
+ingress:
+  enabled: true
+  className: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: dex.${CLUSTER_DOMAIN}
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: dex-tls
+      hosts: ["dex.${CLUSTER_DOMAIN}"]
+
+serviceMonitor:
+  enabled: true
+
+podDisruptionBudget:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]

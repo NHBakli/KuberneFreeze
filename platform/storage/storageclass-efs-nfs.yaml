@@ -1,0 +1,28 @@
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: efs-nfs
+  labels:
+    app.kubernetes.io/name: efs-nfs
+    app.kubernetes.io/component: storage
+provisioner: nfs.csi.k8s.io
+parameters:
+  server: ${EFS_SERVER}
+  # Directory created by Ansible (role efs_mount).
+  share: /k8s
+  # Readable layout on EFS: <namespace>/<pvc>. Not a cluster placeholder.
+  subDir: ${pvc.metadata.namespace}/${pvc.metadata.name}
+  # Keep the data in an archive directory when a PVC is deleted.
+  onDelete: archive
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+allowVolumeExpansion: true
+mountOptions:
+  - nfsvers=4.1
+  - rsize=1048576
+  - wsize=1048576
+  - hard
+  - timeo=600
+  - retrans=2
+  - noresvport

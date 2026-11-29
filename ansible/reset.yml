@@ -1,0 +1,25 @@
+---
+# DESTRUCTIVE: uninstalls k3s from every node (cluster state is lost).
+# Data on EFS is kept. Usage: ansible-playbook reset.yml -e confirm_reset=yes
+
+- name: Uninstall k3s
+  hosts: k3s_cluster
+  become: true
+  tasks:
+    - name: Refuse to run without explicit confirmation
+      ansible.builtin.assert:
+        that: confirm_reset | default('no') == 'yes'
+        fail_msg: "Destructive playbook. Re-run with -e confirm_reset=yes"
+      run_once: true
+
+    - name: Uninstall the k3s agent
+      ansible.builtin.command: /usr/local/bin/k3s-agent-uninstall.sh
+      args:
+        removes: /usr/local/bin/k3s-agent-uninstall.sh
+      when: inventory_hostname in groups['k3s_agent']
+
+    - name: Uninstall the k3s server
+      ansible.builtin.command: /usr/local/bin/k3s-uninstall.sh
+      args:
+        removes: /usr/local/bin/k3s-uninstall.sh
+      when: inventory_hostname in groups['k3s_server']

@@ -1,0 +1,34 @@
+---
+- name: Look for a TLS certificates backup
+  ansible.builtin.stat:
+    path: "{{ gitops_bootstrap_tls_backup }}"
+  register: gitops_bootstrap_tls_backup_file
+  delegate_to: localhost
+  become: false
+
+- name: Restore the TLS certificates
+  when: gitops_bootstrap_tls_backup_file.stat.exists
+  no_log: true
+  block:
+    - name: Copy the decrypted TLS backup to the server
+      ansible.builtin.copy:
+        content: "{{ lookup('ansible.builtin.unvault', gitops_bootstrap_tls_backup) }}"
+        dest: "{{ gitops_bootstrap_workdir }}/tls-backup.yaml"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Create the missing certificate secrets
+      ansible.builtin.command: >-
+        {{ gitops_bootstrap_kubectl }} apply --server-side
+        --field-manager={{ gitops_bootstrap_field_manager }}
+        -f {{ gitops_bootstrap_workdir }}/tls-backup.yaml
+      register: gitops_bootstrap_tls_apply
+      changed_when: "'serverside-applied' in gitops_bootstrap_tls_apply.stdout"
+
+  always:
+    - name: Remove the decrypted TLS backup from the server disk
+      ansible.builtin.file:
+        path: "{{ gitops_bootstrap_workdir }}/tls-backup.yaml"
+        state: absent
+      changed_when: false

@@ -1,0 +1,32 @@
+---
+crds:
+  enabled: true
+  keep: true
+replicaCount: 1
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+webhook:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+cainjector:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+# Helm hook Job, useless with GitOps (ArgoCD health checks do the job).
+startupapicheck:
+  enabled: false
+prometheus:
+  enabled: true
+  servicemonitor:
+    enabled: true
